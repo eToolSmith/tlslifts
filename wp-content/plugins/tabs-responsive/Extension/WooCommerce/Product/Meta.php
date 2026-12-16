@@ -27,9 +27,13 @@ trait Meta {
     }
 
     public function product_meta_fields_save($post_id) {
+        // Security: only users who can edit this product may save tab data.
+        if (!current_user_can('edit_post', $post_id)) {
+            return;
+        }
         //save the woo layouts
 
-        $layouts = isset($_POST['_responsive_tabs_woo_layouts']) ? esc_attr($_POST['_responsive_tabs_woo_layouts']) : '';
+        $layouts = isset($_POST['_responsive_tabs_woo_layouts']) ? sanitize_text_field(wp_unslash($_POST['_responsive_tabs_woo_layouts'])) : '';
         if ($layouts != '') :
             update_post_meta($post_id, '_responsive_tabs_woo_layouts', $layouts);
         else :
@@ -38,18 +42,19 @@ trait Meta {
         $tab_data = [];
 // save responsive tabs woo data
         if (isset($_POST['_responsive_tabs_woo_layouts_tab_title_'])) :
-            $titles = $_POST['_responsive_tabs_woo_layouts_tab_title_'];
-            $icon = $_POST['_responsive_tabs_woo_layouts_tab_icon_'];
-            $prioritys = $_POST['_responsive_tabs_woo_layouts_tab_priority_'];
-            $contents = $_POST['_responsive_tabs_woo_layouts_tab_content_'];
-            $callback = $_POST['_responsive_tabs_woo_layouts_tab_callback_'];
+            $titles = (array) $_POST['_responsive_tabs_woo_layouts_tab_title_'];
+            $icon = isset($_POST['_responsive_tabs_woo_layouts_tab_icon_']) ? (array) $_POST['_responsive_tabs_woo_layouts_tab_icon_'] : [];
+            $prioritys = isset($_POST['_responsive_tabs_woo_layouts_tab_priority_']) ? (array) $_POST['_responsive_tabs_woo_layouts_tab_priority_'] : [];
+            $contents = isset($_POST['_responsive_tabs_woo_layouts_tab_content_']) ? (array) $_POST['_responsive_tabs_woo_layouts_tab_content_'] : [];
+            $callback = isset($_POST['_responsive_tabs_woo_layouts_tab_callback_']) ? (array) $_POST['_responsive_tabs_woo_layouts_tab_callback_'] : [];
 
             foreach ($titles as $key => $value) {
-                $tab_title = stripslashes($titles[$key]);
-                $tab_icon = stripslashes($icon[$key]);
-                $tab_priority = stripslashes($prioritys[$key]);
-                $tab_callback = stripslashes($callback[$key]);
-                $tab_content = stripslashes($contents[$key]);
+                // Security (CVE-2026-65550): sanitize every field before storing.
+                $tab_title = sanitize_text_field(wp_unslash($titles[$key]));
+                $tab_icon = isset($icon[$key]) ? sanitize_text_field(wp_unslash($icon[$key])) : '';
+                $tab_priority = isset($prioritys[$key]) ? absint(wp_unslash($prioritys[$key])) : 0;
+                $tab_callback = isset($callback[$key]) ? $this->sanitize_tab_callback(wp_unslash($callback[$key])) : '';
+                $tab_content = isset($contents[$key]) ? $this->sanitize_tab_content(wp_unslash($contents[$key])) : '';
                 if (empty($tab_title) && empty($tab_priority)) :
                     return false;
                 else :

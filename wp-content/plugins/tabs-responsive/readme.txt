@@ -4,7 +4,7 @@ Donate link: https://wpshopmart.com/plugins/tabs-pro-plugin/
 Tags: tab, tabs, responsive tabs,, wordpress tabs, wp tabs
 Requires at least: 6.0
 Tested up to: 7.0
-Stable tag: 2.5
+Stable tag: 2.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -159,6 +159,10 @@ Please use WordPress support forum to ask any query regarding any issue.
 
 
 == Changelog ==
+
+= 2.6 =
+* Security (local patch): fix stored XSS in WooCommerce custom tab fields (CVE-2026-65550)
+* Security (local patch): only allowlisted tab callbacks are executed (filter: tabs_responsive_allowed_callbacks)
 
 = 2.5 = 
 * Compatible with wordpress version 7.0

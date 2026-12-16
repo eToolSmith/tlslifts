@@ -9,13 +9,71 @@ namespace TABS_RES_PLUGINS\Extension\WooCommerce\Product;
 trait Data
 {
 
+    /**
+     * Security (CVE-2026-65550 + callback hardening).
+     *
+     * Tab "callback" values are passed to call_user_func(), so a free-text
+     * value lets anyone who can edit products run arbitrary PHP functions.
+     * Only callbacks explicitly allowed by site code are accepted:
+     *
+     *   add_filter('tabs_responsive_allowed_callbacks', function ($cbs) {
+     *       $cbs[] = 'my_theme_tab_callback';
+     *       return $cbs;
+     *   });
+     */
+    public function allowed_tab_callbacks()
+    {
+        return array_values(array_filter((array) apply_filters('tabs_responsive_allowed_callbacks', []), 'is_string'));
+    }
+
+    public function is_allowed_tab_callback($callback)
+    {
+        return is_string($callback) && $callback !== '' && in_array($callback, $this->allowed_tab_callbacks(), true);
+    }
+
+    public function sanitize_tab_callback($callback)
+    {
+        $callback = sanitize_text_field((string) $callback);
+        return $this->is_allowed_tab_callback($callback) ? $callback : '';
+    }
+
+    /**
+     * Stored content: raw for users trusted with unfiltered HTML (same rule as
+     * WP core post content), otherwise filtered through the post allowlist.
+     */
+    public function sanitize_tab_content($content)
+    {
+        $content = (string) $content;
+        return current_user_can('unfiltered_html') ? $content : wp_kses($content, $this->tab_content_allowed_html());
+    }
+
+    /**
+     * Allowed HTML for tab content on output: post HTML plus iframes, so
+     * embedded videos/maps keep working while <script>, event handlers and
+     * javascript: URLs are stripped.
+     */
+    public function tab_content_allowed_html()
+    {
+        $allowed = wp_kses_allowed_html('post');
+        $allowed['iframe'] = [
+            'src' => true, 'width' => true, 'height' => true, 'title' => true,
+            'frameborder' => true, 'allow' => true, 'allowfullscreen' => true,
+            'loading' => true, 'referrerpolicy' => true, 'style' => true,
+            'class' => true, 'id' => true, 'name' => true,
+        ];
+        return $allowed;
+    }
+
     public function product_tabs_content($key, $tab)
     {
         $content = '';
-        $content = apply_filters('responsive_woo_tab_content_filter', $tab['content']);
+        // Filter stored content before shortcodes run, so existing payloads
+        // are neutralised while shortcode output is left intact.
+        $raw_content = isset($tab['content']) ? (string) $tab['content'] : '';
+        $content = apply_filters('responsive_woo_tab_content_filter', wp_kses($raw_content, $this->tab_content_allowed_html()));
         $sub = get_option('responsive_tabs_woo_sub_title');
         if ($sub) :
-            $tab_title_html = '<h2 class="responsive_woo_tab-title responsive_woo_tab-tab-title-' . urldecode(sanitize_title($tab['title'])) . '">' . $tab['title'] . '</h2>';
+            $tab_title_html = '<h2 class="responsive_woo_tab-title responsive_woo_tab-tab-title-' . esc_attr(urldecode(sanitize_title($tab['title']))) . '">' . esc_html($tab['title']) . '</h2>';
             echo apply_filters('responsive_woo_tab_product_tabs_heading', $tab_title_html, $tab);
         endif;
 
@@ -49,12 +107,13 @@ trait Data
                         endif;
                     }
                 endif;
-                if ($tab['callback'] == '') :
+                // Security: never call a stored callback that isn't allowlisted.
+                if (!$this->is_allowed_tab_callback($tab['callback'])) :
                     $tab['callback'] = [$this, 'product_tabs_content'];
                 endif;
 
                 $tabs[$keys] = array(
-                    'title' => $tab['title'],
+                    'title' => sanitize_text_field($tab['title']),
                     'icon' => isset($tab['icon']) ? $tab['icon'] : '',
                     'priority' => $tab['priority'],
                     'callback' => $tab['callback'],
@@ -155,8 +214,10 @@ trait Data
             }
         endif;
         if (isset($customize['callback'])) :
-            foreach ($value as $k => $value) {
-                if (isset($tabs[$k])) :
+            // Security: was iterating the wrong variable and applied any string
+            // as a callback; now only allowlisted callbacks are applied.
+            foreach ($customize['callback'] as $k => $value) {
+                if (isset($tabs[$k]) && $this->is_allowed_tab_callback($value)) :
                     $tabs[$k]['callback'] = $value;
                 endif;
             }
@@ -276,7 +337,8 @@ trait Data
                     if ($priority > 0) :
                         $tabs[$keys]['priority'] = $priority;
                     endif;
-                    if ($callback == '') :
+                    // Security: never call a stored callback that isn't allowlisted.
+                    if (!$this->is_allowed_tab_callback($callback)) :
                         $tabs[$keys]['callback'] = [$this, 'product_tabs_content'];
                     endif;
                 endif;

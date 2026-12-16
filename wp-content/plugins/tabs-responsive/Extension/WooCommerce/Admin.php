@@ -56,7 +56,7 @@ class Admin {
             ?>
             <div class="woo-responsive-tabs-admin-tabs responsive-hidden">
                 <div class="responsive-woo-header">
-                    <div class="responsive-woo-header-text"><?php echo isset($tab['title']) ? $tab['title'] : 'Tabs Title'; ?></div>
+                    <div class="responsive-woo-header-text"><?php echo esc_html(isset($tab['title']) ? $tab['title'] : 'Tabs Title'); ?></div>
                     <div class="responsive-delete-button"></div>
                 </div>
                 <div class="woo-responsive-content">
@@ -127,7 +127,7 @@ class Admin {
         wp_editor($tab['content'], '_responsive_tabs_woo_' . $i . '_tab_content_' . $key, $editor_settings);
 
         if (isset($tab['description']) && $tab['description']) {
-            echo '<span class="description">' . $tab['description'] . '</span>';
+            echo '<span class="description">' . esc_html($tab['description']) . '</span>';
         }
 
         echo '</div>';
