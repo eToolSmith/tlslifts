@@ -8,7 +8,7 @@
 		//get the post id
 		$post_id = get_the_ID();
 		
-		$Tabs_Settings = unserialize(get_post_meta( $post_id, 'Tabs_R_Settings', true));
+		$Tabs_Settings = tabs_r_safe_unserialize(get_post_meta( $post_id, 'Tabs_R_Settings', true));
 
 		/*echo "<pre>";
 		print_r($Tabs_Settings);
@@ -53,7 +53,7 @@
 		 $selected_tab_border_color = ColorDarken($select_tabs_title_bg_clr,25);
 		 $tab_content_border_color = ColorDarken($tabs_desc_bg_clr,25);
 
-		$tabs_data = unserialize(get_post_meta( $post_id, 'wpsm_tabs_r_data', true));
+		$tabs_data = tabs_r_safe_unserialize(get_post_meta( $post_id, 'wpsm_tabs_r_data', true));
 		$TotalCount =  get_post_meta( $post_id, 'wpsm_tabs_r_count', true );
 		$i=1;
 		$j=1;

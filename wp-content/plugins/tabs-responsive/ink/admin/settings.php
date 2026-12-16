@@ -1,8 +1,8 @@
 <?php 
 	$wpsm_nonce = wp_create_nonce( 'wpsm_tabs_nonce_save_settings_values' );
-  $De_Settings = unserialize(get_option('Tabs_R_default_Settings'));
+  $De_Settings = tabs_r_safe_unserialize(get_option('Tabs_R_default_Settings'));
   $PostId = $post->ID;
-  $Settings = unserialize(get_post_meta( $PostId, 'Tabs_R_Settings', true));
+  $Settings = tabs_r_safe_unserialize(get_post_meta( $PostId, 'Tabs_R_Settings', true));
 
 	$option_names = array(
 		"tabs_sec_title" 	 => $De_Settings['tabs_sec_title'],
@@ -85,6 +85,7 @@ function wpsm_update_default(){
 		type: "POST",
 		data : {
 			    'action123':'default_settins_action',
+			    'wpsm_tabs_security':'<?php echo esc_js( $wpsm_nonce ); ?>',
 			     },
                 success : function(data){
 									alert("Default Settings Updated");
@@ -96,7 +97,10 @@ function wpsm_update_default(){
 </script>
 <?php
 
-if(isset($_POST['action123']) == "default_settins_action")
+// Security (local patch 2.7): was `isset(...) == "..."` (always true) with no capability or nonce check.
+if( isset($_POST['action123']) && $_POST['action123'] === "default_settins_action"
+	&& current_user_can('manage_options')
+	&& isset($_POST['wpsm_tabs_security']) && wp_verify_nonce($_POST['wpsm_tabs_security'], 'wpsm_tabs_nonce_save_settings_values') )
 	{
 	
 		$Settings_Array2 = serialize( array(

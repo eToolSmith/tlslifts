@@ -4,7 +4,7 @@ Donate link: https://wpshopmart.com/plugins/tabs-pro-plugin/
 Tags: tab, tabs, responsive tabs,, wordpress tabs, wp tabs
 Requires at least: 6.0
 Tested up to: 7.0
-Stable tag: 2.6
+Stable tag: 2.7
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -159,6 +159,11 @@ Please use WordPress support forum to ask any query regarding any issue.
 
 
 == Changelog ==
+
+= 2.7 =
+* Security (local patch): fix PHP object injection / RCE via unserialize() of tab data and settings (CVE-2026-39776)
+* Security (local patch): protect plugin meta keys from custom-field / XML-RPC writes
+* Security (local patch): capability, post type and autosave checks on save; nonce + manage_options on "Update Default Settings"
 
 = 2.6 =
 * Security (local patch): fix stored XSS in WooCommerce custom tab fields (CVE-2026-65550)

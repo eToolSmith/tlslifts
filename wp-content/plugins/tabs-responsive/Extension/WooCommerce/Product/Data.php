@@ -84,7 +84,7 @@ trait Data
     {
         global $product;
         $product_id = method_exists($product, 'get_id') === true ? $product->get_id() : $product->ID;
-        $product_tabs = maybe_unserialize(get_post_meta($product_id, '_responsive_tabs_woo_data', true));
+        $product_tabs = tabs_r_safe_unserialize(get_post_meta($product_id, '_responsive_tabs_woo_data', true));
         if (is_array($product_tabs) && !empty($product_tabs)) {
             $priority = 25;
             foreach ($product_tabs as $key => $tab) {

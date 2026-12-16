@@ -30,7 +30,7 @@ class Admin {
     public function render_html() {
         global $post;
 
-        $tab_data = maybe_unserialize(get_post_meta($post->ID, '_responsive_tabs_woo_data', true));
+        $tab_data = tabs_r_safe_unserialize(get_post_meta($post->ID, '_responsive_tabs_woo_data', true));
         $tab_data = is_array($tab_data) ? $tab_data : array();
         ?>
         <div class="woo-responsive-tabs-admin-container">

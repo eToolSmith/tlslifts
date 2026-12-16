@@ -52,7 +52,7 @@
 	 
    
 			$i=1;
-			$All_data = unserialize(get_post_meta( $post->ID, 'wpsm_tabs_r_data', true));
+			$All_data = tabs_r_safe_unserialize(get_post_meta( $post->ID, 'wpsm_tabs_r_data', true));
 			 $TotalCount =  get_post_meta( $post->ID, 'wpsm_tabs_r_count', true );
 			if($TotalCount) 
 			{

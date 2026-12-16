@@ -146,7 +146,7 @@ class wpsm_tabs_r {
 		<input readonly="readonly" onclick="this.select()" type="text" value="<?php echo "[TABS_R id=".get_the_ID()."]"; ?>">
 		<?php
 		 $PostId = get_the_ID();
-		$Settings = unserialize(get_post_meta( $PostId, 'Tabs_R_Settings', true));
+		$Settings = tabs_r_safe_unserialize(get_post_meta( $PostId, 'Tabs_R_Settings', true));
 		if(isset($Settings['custom_css'])){  
 		     $custom_css   = $Settings['custom_css'];
 		}

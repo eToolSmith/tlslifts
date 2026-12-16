@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Tabs Responsive
- * Version: 2.6
+ * Version: 2.7
  * Description:  Tabs Responsive is the most easiest drag & drop Tabs builder for WordPress. You can add unlimited Tabs with unlimited color Scheme.
  * Author: wpshopmart
  * Author URI: https://www.wpshopmart.com
@@ -29,6 +29,37 @@ function wpsm_tabs_r_tr() {
  * @since 3.1.0
  */
 require_once wpshopmart_tabs_r_directory_path . 'autoloader.php';
+
+
+/**
+ * Security (local patch, CVE-2026-39776): PHP object injection -> RCE.
+ *
+ * Tab data and settings are stored as serialize()d strings in post meta and
+ * options. Never let unserialize() instantiate objects from them: only plain
+ * arrays are accepted, anything else becomes an empty array.
+ */
+function tabs_r_safe_unserialize($value) {
+	if (is_array($value)) {
+		return $value;
+	}
+	if (!is_string($value) || !is_serialized($value)) {
+		return array();
+	}
+	$data = @unserialize(trim($value), array('allowed_classes' => false));
+	return is_array($data) ? $data : array();
+}
+
+/**
+ * Security (local patch, CVE-2026-39776): treat the plugin's meta keys as
+ * protected so they cannot be written through the Custom Fields box,
+ * admin-ajax add-meta, XML-RPC or REST. The plugin's own metabox saves use
+ * update_post_meta() directly and are unaffected.
+ */
+function tabs_r_protect_meta($protected, $meta_key) {
+	$keys = array('wpsm_tabs_r_data', 'wpsm_tabs_r_count', 'Tabs_R_Settings', 'responsive_woo_tabs_callback');
+	return in_array($meta_key, $keys, true) ? true : $protected;
+}
+add_filter('is_protected_meta', 'tabs_r_protect_meta', 10, 2);
 
 
 /**

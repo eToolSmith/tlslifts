@@ -1,6 +1,9 @@
 <?php
+// Security (local patch 2.7): capability, post type and autosave checks.
+if ( defined('DOING_AUTOSAVE') && DOING_AUTOSAVE ) { return; }
+if ( isset($PostID) && ( get_post_type($PostID) !== 'tabs_responsive' || ! current_user_can('edit_post', $PostID) ) ) { return; }
 if(isset($PostID) && isset($_POST['tabs_r_save_data_action']) ) {
-			if (!wp_verify_nonce($_POST['wpsm_tabs_security'], 'wpsm_tabs_nonce_save_settings_values')) {
+			if (!isset($_POST['wpsm_tabs_security']) || !wp_verify_nonce($_POST['wpsm_tabs_security'], 'wpsm_tabs_nonce_save_settings_values')) {
 				die();
 			}
 			$TotalCount = count($_POST['tabs_title']);
